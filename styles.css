@@ -63,3 +63,38 @@ header h1 {
 .btn:hover {
   background: #16452b;
 }
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.row input,
+.row select {
+  padding: 0.75rem;
+  font: inherit;
+  min-width: 0;
+}
+
+main {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (min-width: 48rem) {
+  main {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  #board {
+    grid-row: span 2;
+  }
+}

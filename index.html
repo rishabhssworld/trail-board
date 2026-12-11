@@ -18,24 +18,26 @@
         <h2>Today's jobs</h2>
 
         <form id="task-form">
-          <label for="task-input">New job</label>
-          <input
-            id="task-input"
-            name="title"
-            type="text"
-            placeholder="Enter task name..."
-            required
-          />
+          <div class="row">
+            <label for="task-input">New job</label>
+            <input
+              id="task-input"
+              name="title"
+              type="text"
+              placeholder="Enter task name..."
+              required
+            />
 
-          <label for="category-select">Category</label>
-          <select id="category-select" name="categoryId">
-            <option value="1">Clearing</option>
-            <option value="2">Repair</option>
-            <option value="3">Signage</option>
-            <option value="4">Safety</option>
-          </select>
+            <label for="category-select">Category</label>
+            <select id="category-select" name="categoryId">
+              <option value="1">Clearing</option>
+              <option value="2">Repair</option>
+              <option value="3">Signage</option>
+              <option value="4">Safety</option>
+            </select>
 
-          <button type="submit" class="btn">Add job</button>
+            <button type="submit" class="btn">Add job</button>
+          </div>
         </form>
 
         <p id="form-message"></p>
