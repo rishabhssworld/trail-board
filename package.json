@@ -2,12 +2,14 @@
   "name": "trail-board",
   "version": "1.0.0",
   "description": "Built by Rishabh Bhutani for the Sudbury Trail Crew.",
-  "main": "backup.js",
+  "main": "index.js",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "hello": "node hello.js"
+    "hello": "node hello.js",
+    "start": "node index.js",
+    "dev": "nodemon index.js"
   },
   "repository": {
     "type": "git",
@@ -20,5 +22,11 @@
   "bugs": {
     "url": "https://github.com/rishabhssworld/trail-board/issues"
   },
-  "homepage": "https://github.com/rishabhssworld/trail-board#readme"
+  "homepage": "https://github.com/rishabhssworld/trail-board#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
 }
