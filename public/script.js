@@ -11,22 +11,35 @@ const loadMessage = document.querySelector("#load-message");
 console.log("Trail Board loaded. Form found?", form !== null);
 
 // 2. Add a task
-form.addEventListener("submit", function (event) {
+form.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   const title = taskInput.value.trim();
+  const categoryId = Number(categorySelect.value);
 
-  if (title === "") {
-    formMessage.textContent = "Please enter a task name.";
-    return;
+  try {
+    const response = await fetch("/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, categoryId }),
+    });
+
+    if (response.status === 400) {
+      const result = await response.json();
+      formMessage.textContent = result.error;
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Server answered " + response.status);
+    }
+
+    taskInput.value = "";
+    formMessage.textContent = "";
+    await loadTasks();
+  } catch (error) {
+    formMessage.textContent = "Could not add task: " + error.message;
   }
-
-  const category = categorySelect.options[categorySelect.selectedIndex].text;
-
-  addTaskToPage(title, category, false);
-
-  taskInput.value = "";
-  formMessage.textContent = "";
 });
 
 function updateTaskCount() {
@@ -87,7 +100,9 @@ function addTaskToPage(title, categoryName, completed) {
 }
 
 async function loadSampleTasks() {
+  loadSample.disabled = true;
   loadMessage.textContent = "Loading...";
+  let added = 0;
 
   try {
     const response = await fetch(
@@ -95,19 +110,32 @@ async function loadSampleTasks() {
     );
 
     if (!response.ok) {
-      throw new Error("Server answered " + response.status);
+      throw new Error("Sample server answered " + response.status);
     }
 
     const todos = await response.json();
 
     for (const todo of todos) {
-      addTaskToPage(todo.title, "Clearing", todo.completed);
+      const result = await fetch("/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: todo.title, categoryId: 1 }),
+      });
+
+      if (!result.ok) {
+        throw new Error("Trail Board server answered " + result.status);
+      }
+
+      added += 1;
     }
 
-    loadMessage.textContent = "5 sample tasks loaded.";
+    loadMessage.textContent = added + " sample tasks loaded.";
   } catch (error) {
-    loadMessage.textContent = "Could not load sample tasks. Please try again.";
-    console.log(error.message);
+    loadMessage.textContent =
+      "Stopped after adding " + added + " sample tasks. " + error.message;
+  } finally {
+    await loadTasks();
+    loadSample.disabled = false;
   }
 }
 
@@ -134,5 +162,99 @@ async function sendTask() {
     console.log(response.status, created);
   } catch (error) {
     console.log("Could not send task:", error.message);
+  }
+}
+
+async function loadTasks() {
+  try {
+    const response = await fetch("/tasks");
+
+    if (!response.ok) {
+      throw new Error("Server answered " + response.status);
+    }
+
+    const tasks = await response.json();
+    drawTasks(tasks);
+  } catch (error) {
+    formMessage.textContent = "Could not load tasks: " + error.message;
+  }
+}
+
+let categories = [];
+
+function drawTasks(tasks) {
+  taskList.textContent = "";
+
+  for (const task of tasks) {
+    const category = categories.find(function (item) {
+      return item.id === task.categoryId;
+    });
+
+    const li = document.createElement("li");
+    li.classList.add("card");
+
+    const categoryName = category ? category.name : "Unknown category";
+    li.textContent = task.title + " (" + categoryName + ")";
+
+    if (task.completed === true) {
+      li.classList.add("done");
+    }
+
+    const doneButton = document.createElement("button");
+    doneButton.type = "button";
+    doneButton.textContent = task.completed ? "Undo" : "Done";
+    doneButton.classList.add("btn");
+    doneButton.addEventListener("click", function () {
+      changeTask(task.id, "PATCH");
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete";
+    deleteButton.classList.add("btn", "btn-danger");
+    deleteButton.addEventListener("click", function () {
+      changeTask(task.id, "DELETE");
+    });
+
+    li.appendChild(doneButton);
+    li.appendChild(deleteButton);
+
+    taskList.appendChild(li);
+  }
+
+  filterTasks(filterInput.value);
+  updateTaskCount();
+}
+
+async function initializeBoard() {
+  try {
+    const response = await fetch("/categories");
+
+    if (!response.ok) {
+      throw new Error("Server answered " + response.status);
+    }
+
+    categories = await response.json();
+    await loadTasks();
+  } catch (error) {
+    formMessage.textContent = "Could not load categories: " + error.message;
+  }
+}
+
+initializeBoard();
+
+async function changeTask(id, method) {
+  formMessage.textContent = "";
+
+  try {
+    const response = await fetch("/tasks/" + id, { method });
+
+    if (!response.ok) {
+      throw new Error("Server answered " + response.status);
+    }
+
+    await loadTasks();
+  } catch (error) {
+    formMessage.textContent = "Could not update the task: " + error.message;
   }
 }
