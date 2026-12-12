@@ -103,3 +103,12 @@ img {
   background: var(--trail);
   color: #ffffff;
 }
+
+.done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+#task-list button {
+  margin-left: 0.5rem;
+}

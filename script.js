@@ -25,10 +25,38 @@ form.addEventListener("submit", function (event) {
   li.classList.add("card");
   li.textContent = title + " (" + category + ")";
 
+  const doneButton = document.createElement("button");
+  doneButton.textContent = "Done";
+  doneButton.classList.add("btn");
+
+  doneButton.addEventListener("click", function () {
+    li.classList.toggle("done");
+    updateTaskCount();
+  });
+
+  const deleteButton = document.createElement("button");
+  deleteButton.textContent = "Delete";
+  deleteButton.classList.add("btn", "btn-danger");
+
+  deleteButton.addEventListener("click", function () {
+    li.remove();
+    updateTaskCount();
+  });
+
+  li.appendChild(doneButton);
+  li.appendChild(deleteButton);
+
   taskList.appendChild(li);
 
   taskInput.value = "";
   formMessage.textContent = "";
 
-  taskCount.textContent = "0 of " + taskList.children.length + " done";
+  updateTaskCount();
 });
+
+function updateTaskCount() {
+  const all = document.querySelectorAll("#task-list li");
+  const finished = document.querySelectorAll("#task-list li.done");
+
+  taskCount.textContent = finished.length + " of " + all.length + " done";
+}
