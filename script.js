@@ -47,6 +47,7 @@ form.addEventListener("submit", function (event) {
   li.appendChild(deleteButton);
 
   taskList.appendChild(li);
+  filterTasks(filterInput.value);
 
   taskInput.value = "";
   formMessage.textContent = "";
@@ -60,3 +61,18 @@ function updateTaskCount() {
 
   taskCount.textContent = finished.length + " of " + all.length + " done";
 }
+
+const filterInput = document.querySelector("#filter-input");
+
+function filterTasks(searchText) {
+  const search = searchText.toLowerCase();
+
+  for (const item of document.querySelectorAll("#task-list li")) {
+    const matches = item.textContent.toLowerCase().includes(search);
+    item.hidden = !matches;
+  }
+}
+
+filterInput.addEventListener("input", function () {
+  filterTasks(filterInput.value);
+});
