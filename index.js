@@ -1,6 +1,6 @@
 // 1. Imports
 const express = require("express");
-const { makeTask } = require("./lib/trailTools");
+const db = require("./db");
 
 // 2. App setup
 const app = express();
@@ -34,23 +34,36 @@ app.get("/about", function (req, res) {
   res.send("Northern Maple Leaf Trail - Built by Rishabh Bhutani");
 });
 
-app.get("/categories", function (req, res) {
-  res.json(categories);
-});
-
-app.get("/tasks", function (req, res) {
-  if (req.query.done === "true") {
-    const finished = tasks.filter(function (task) {
-      return task.completed === true;
-    });
-
-    return res.json(finished);
+app.get("/categories", async function (req, res) {
+  try {
+    const categories = await db.getCategories();
+    res.json(categories);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Could not load categories." });
   }
-
-  res.json(tasks);
 });
 
-app.post("/tasks", function (req, res) {
+app.get("/tasks", async function (req, res) {
+  try {
+    const savedTasks = await db.getTasks();
+
+    if (req.query.done === "true") {
+      const finished = savedTasks.filter(function (task) {
+        return task.completed === true;
+      });
+
+      return res.json(finished);
+    }
+
+    return res.json(savedTasks);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "Could not load tasks." });
+  }
+});
+
+app.post("/tasks", async function (req, res) {
   const body = req.body || {};
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const categoryId = body.categoryId;
@@ -61,56 +74,62 @@ app.post("/tasks", function (req, res) {
     });
   }
 
-  const validCategory = categories.some(function (category) {
-    return category.id === categoryId;
-  });
+  try {
+    const categories = await db.getCategories();
+    const validCategory = categories.some(function (category) {
+      return category.id === categoryId;
+    });
 
-  if (!validCategory) {
-    return res.status(400).json({ error: "Invalid category ID." });
+    if (!validCategory) {
+      return res.status(400).json({ error: "Invalid category ID." });
+    }
+
+    const task = await db.addTask(title, categoryId);
+    return res.status(201).json(task);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "Could not add task." });
   }
-
-  const task = makeTask(nextId, title, categoryId);
-  nextId += 1;
-  tasks.push(task);
-
-  res.status(201).json(task);
 });
 
-app.patch("/tasks/:id", function (req, res) {
+app.patch("/tasks/:id", async function (req, res) {
   const id = Number(req.params.id);
-  const task = tasks.find(function (item) {
-    return item.id === id;
-  });
 
-  if (!task) {
+  try {
+    const task = await db.toggleTask(id);
+
+    if (!task) {
+      return res.status(404).json({ error: "Task not found." });
+    }
+
+    return res.json(task);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "Could not update task." });
+  }
+});
+
+app.delete("/tasks/:id", async function (req, res) {
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id < 1) {
     return res.status(404).json({ error: "Task not found." });
   }
 
-  const body = req.body || {};
+  try {
+    const removed = await db.removeTask(id);
 
-  if (typeof body.completed === "boolean") {
-    task.completed = body.completed;
-  } else {
-    task.completed = !task.completed;
+    if (!removed) {
+      return res.status(404).json({ error: "Task not found." });
+    }
+
+    return res.status(204).send();
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "Could not delete task." });
   }
-
-  res.json(task);
 });
 
-app.delete("/tasks/:id", function (req, res) {
-  const id = Number(req.params.id);
-  const before = tasks.length;
-
-  tasks = tasks.filter(function (task) {
-    return task.id !== id;
-  });
-
-  if (tasks.length === before) {
-    return res.status(404).json({ error: "Task not found." });
-  }
-
-  res.status(204).send();
-});
 // 4. Start
 app.listen(PORT, function () {
   console.log("Trail Board listening on http://localhost:" + PORT);
